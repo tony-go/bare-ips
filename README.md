@@ -113,6 +113,7 @@ Find the package a `*.bare` image belongs to, returning `{ package, version, eng
 Triage the most recent Bare crash. `<target>` is a package or addon name to filter by, or a path to a `.ips` file to read directly.
 
 ```console
+--version|-v
 --list
 --full
 --images
@@ -120,7 +121,6 @@ Triage the most recent Bare crash. `<target>` is a package or addon name to filt
 --open
 --count|-n <count>
 --help|-h
---version|-v
 ```
 
 ##### `--list`
