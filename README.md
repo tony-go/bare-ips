@@ -2,8 +2,6 @@
 
 Crash triage for Bare native addons on macOS. It reads the crash reports written by macOS to `~/Library/Logs/DiagnosticReports`, picks out the ones involving Bare, names the addon that crashed, and correlates it against what is installed in `node_modules` by version, Mach-O UUID, and declared `engines.bare` range.
 
-Reading the stack is the easy part and <https://developer.apple.com/documentation/xcode/diagnosing-issues-using-crash-reports-and-device-logs> already covers it with `xcrun crashlog`. What `bare-ips` adds is the correlation: macOS redacts binary paths in crash reports, so an addon image only gives a filename, and finding the package it belongs to is already most of the diagnosis.
-
 A [CLI](#cli) is also included and provides support for triaging the most recent crash from the command line.
 
 ```
@@ -62,8 +60,6 @@ Three checks run against the crash:
 
 Each check can come back undetermined, when the package is not installed, declares no `engines`, or the range is compound. It then stays quiet rather than guessing.
 
-Symbolication is not implemented: every frame in every report seen so far was already symbolicated by macOS. When it is needed it belongs behind the same UUID check, since symbolicating against a mismatched build silently returns the wrong function name.
-
 ## API
 
 #### `const reports = ips.list([options])`
@@ -78,11 +74,11 @@ options = {
 }
 ```
 
-- `directory`: The directory to read reports from. Defaults to `~/Library/Logs/DiagnosticReports`. Only `.ips` files directly inside it are read; the directory is not traversed.
+- `directory`: The directory to read reports from. Defaults to `~/Library/Logs/DiagnosticReports`.
 
 #### `const report = ips.load(filename)`
 
-Parse a single `.ips` file. Throws if the file cannot be read or is not a crash report. The returned report carries `isBare`, the process and exception details, the triggered thread, every thread, and the loaded images.
+Parse a single `.ips` file. Throws if the file cannot be read or is not a crash report.
 
 #### `const verdict = ips.diagnose(report[, options])`
 
@@ -101,7 +97,7 @@ options = {
 ```
 
 - `cwd`: The directory to resolve `node_modules` from. Defaults to the current working directory.
-- `root`: The outermost directory to search. The walk never leaves it. Defaults to the filesystem root.
+- `root`: The outermost directory to search. Defaults to the filesystem root.
 - `platform`: The platform whose prebuilds to look for. Defaults to `'darwin'`.
 - `runtime`: The runtime version to check `engines.bare` against. Defaults to the running `Bare.versions.bare`.
 - `uuidOf`: A function mapping a binary path and architecture to a UUID. Defaults to reading it with `/usr/bin/symbols`.
