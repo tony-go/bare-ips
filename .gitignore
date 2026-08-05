@@ -1,0 +1,6 @@
+# Anchored: test/fixtures/tree/node_modules is a fixture and must stay tracked
+/node_modules
+sandbox.js
+sandbox
+coverage
+package-lock.json
