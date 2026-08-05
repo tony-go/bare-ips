@@ -3,7 +3,7 @@ const process = require('process')
 const tty = require('tty')
 const { spawnSync } = require('child_process')
 
-const parse = require('./lib/argv')
+const cli = require('./lib/command')
 const ips = require('./lib/sources/ips')
 const diagnose = require('./lib/diagnose')
 const { resolve } = require('./lib/resolve')
@@ -14,36 +14,30 @@ const style = require('./lib/style')
 const select = require('./lib/select')
 const pkg = require('./package')
 
-const USAGE = `Usage: bare-ips [target] [options]
+const cmd = cli(main)
 
-  bare-ips                the most recent Bare crash
-  bare-ips inspector      the most recent crash involving bare-inspector
-  bare-ips <file.ips>     that report
+try {
+  const program = cmd.parse()
 
-Options:
-  --list        pick from recent crashes
-  --full        the whole stack, unfolded
-  --images      every loaded image and how it resolves
-  --json        structured output
-  --open        open the raw .ips
-  -n <count>    how many with --list (default 10)
-  -h, --help    this message
-  -v, --version print the version`
-
-// Nothing awaits main(), so a rejection would abort with a raw stack trace
-main().catch((err) => fail(err.message, 1))
-
-async function main() {
-  let opts
-
-  try {
-    opts = parse(process.argv.slice(2))
-  } catch (err) {
-    return fail(err.message, 2)
+  // Nothing awaits the runner, so an escaping rejection would abort the process
+  if (program !== null && program.running !== null) {
+    program.running.catch((err) => fail(err.message, 1))
   }
+} catch (err) {
+  // paparam bails on usage errors
+  fail(err.message, 2)
+}
 
-  if (opts.help) return say(USAGE)
-  if (opts.version) return say(`v${pkg.version}`)
+async function main(cmd) {
+  const { target = null } = cmd.args
+  const { list, full, images, json, open, version } = cmd.flags
+
+  if (version) return say(`v${pkg.version}`)
+
+  const count = Number(cmd.flags.count ?? 10)
+  if (!Number.isInteger(count) || count < 1) {
+    return fail(`Invalid count: ${cmd.flags.count}`, 2)
+  }
 
   // Colors depend on where we write, interactivity on where we also read
   const interactive = isatty(0) && isatty(1)
@@ -51,33 +45,35 @@ async function main() {
 
   let reports
 
-  if (isFile(opts.target)) {
+  if (isFile(target)) {
     let report
 
     try {
-      report = ips.load(opts.target)
+      report = ips.load(target)
     } catch (err) {
-      return fail(`Cannot read ${opts.target}: ${err.message}`, 1)
+      return fail(`Cannot read ${target}: ${err.message}`, 1)
     }
 
     // Strict scope: this tool only speaks about Bare crashes
     if (!report.isBare) {
-      return fail(`${opts.target} is not a Bare crash — no addon images in the report.`, 1)
+      return fail(`${target} is not a Bare crash — no addon images in the report.`, 1)
     }
 
     reports = [report]
   } else {
     reports = ips.list()
-    if (opts.target !== null) reports = reports.filter(matches(opts.target))
+    if (target !== null) reports = reports.filter(matches(target))
   }
 
   if (reports.length === 0) {
-    const scope = opts.target === null ? '' : ` matching "${opts.target}"`
+    const scope = target === null ? '' : ` matching "${target}"`
     return fail(`No Bare crash reports found${scope}.`, 1)
   }
 
-  if (opts.list) {
-    const shown = reports.slice(0, opts.count)
+  const opts = { full, images, json, open }
+
+  if (list) {
+    const shown = reports.slice(0, count)
 
     if (!interactive || shown.length === 1) {
       return say(format.list(shown, { now: Date.now(), painter }).join('\n'))
@@ -85,6 +81,7 @@ async function main() {
 
     const picked = await select(shown, { painter })
     if (picked === null) return
+
     return show(picked, opts, painter)
   }
 

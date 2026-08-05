@@ -1,7 +1,7 @@
 const path = require('path')
 const test = require('brittle')
 
-const parse = require('./lib/argv')
+const cli = require('./lib/command')
 const ips = require('./lib/sources/ips')
 const report = require('./lib/report')
 const diagnose = require('./lib/diagnose')
@@ -19,44 +19,49 @@ const SEGV = path.join(fixtures, 'segv-addon.ips')
 const ABORT = path.join(fixtures, 'abort-runtime.ips')
 const NOT_BARE = path.join(fixtures, 'not-bare.ips')
 
-// argv
+// command definition
 
-test('argv defaults to nothing selected', (t) => {
-  const opts = parse([])
+const parse = (argv) => cli(() => {}).parse(argv, { run: false })
 
-  t.is(opts.target, null)
-  t.is(opts.list, false)
-  t.is(opts.json, false)
-  t.is(opts.count, 10)
+test('parses nothing into nothing', (t) => {
+  const { args, flags } = parse([])
+
+  t.is(args.target, undefined)
+  t.is(flags.list, false)
+  t.is(flags.json, false)
+  t.is(flags.count, undefined)
 })
 
-test('argv takes a positional target', (t) => {
-  t.is(parse(['inspector']).target, 'inspector')
-  t.is(parse(['a.ips']).target, 'a.ips')
+test('parses a positional target', (t) => {
+  t.is(parse(['inspector']).args.target, 'inspector')
+  t.is(parse(['a.ips']).args.target, 'a.ips')
 })
 
-test('argv takes flags in any order', (t) => {
-  const opts = parse(['--json', 'inspector', '--full'])
+test('parses flags in any order', (t) => {
+  const { args, flags } = parse(['--json', 'inspector', '--full'])
 
-  t.is(opts.target, 'inspector')
-  t.is(opts.json, true)
-  t.is(opts.full, true)
+  t.is(args.target, 'inspector')
+  t.is(flags.json, true)
+  t.is(flags.full, true)
 })
 
-test('argv reads a count inline or split', (t) => {
-  t.is(parse(['-n', '5']).count, 5)
-  t.is(parse(['--count=25']).count, 25)
+test('parses a count long or short', (t) => {
+  t.is(parse(['-n', '5']).flags.count, '5')
+  t.is(parse(['--count', '25']).flags.count, '25')
 })
 
-test('argv stops flag parsing at --', (t) => {
-  t.is(parse(['--', '--weird-name']).target, '--weird-name')
+test('exposes every documented flag', (t) => {
+  const { flags } = parse([])
+
+  for (const name of ['list', 'full', 'images', 'json', 'open', 'version', 'help']) {
+    t.is(flags[name], false, name)
+  }
 })
 
-test('argv rejects bad input', (t) => {
-  t.exception(() => parse(['--bogus']), /Unknown option/)
-  t.exception(() => parse(['-n', 'abc']), /Invalid count/)
-  t.exception(() => parse(['-n', '0']), /Invalid count/)
-  t.exception(() => parse(['one', 'two']), /Unexpected argument/)
+test('bails on bad input', (t) => {
+  t.exception(() => parse(['--bogus']), /UNKNOWN_FLAG/)
+  t.exception(() => parse(['-n']), /INVALID_FLAG/)
+  t.exception(() => parse(['one', 'two']), /UNKNOWN_ARG/)
 })
 
 // parsing

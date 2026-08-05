@@ -118,7 +118,7 @@ Triage the most recent Bare crash. `<target>` is a package or addon name to filt
 --images
 --json
 --open
--n <count>
+--count|-n <count>
 --help|-h
 --version|-v
 ```
@@ -143,7 +143,7 @@ Print the report and the verdict as JSON. The shape is versioned, timestamps are
 
 Open the raw `.ips` file instead of printing anything.
 
-##### `-n <count>`
+##### `--count|-n <count>`
 
 How many crashes to offer with `--list`. Defaults to `10`.
 
