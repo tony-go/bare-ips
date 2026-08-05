@@ -118,7 +118,6 @@ Triage the most recent Bare crash. `<target>` is a package or addon name to filt
 --full
 --images
 --json
---open
 --count|-n <count>
 --help|-h
 ```
@@ -138,10 +137,6 @@ Print every loaded image and how it resolves, including the packages whose insta
 ##### `--json`
 
 Print the report and the verdict as JSON. The shape is versioned, timestamps are ISO-8601, and frames carry the image name rather than an index so a single frame stays readable on its own.
-
-##### `--open`
-
-Open the raw `.ips` file instead of printing anything.
 
 ##### `--count|-n <count>`
 

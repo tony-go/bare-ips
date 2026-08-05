@@ -1,7 +1,6 @@
 #!/usr/bin/env bare
 const process = require('process')
 const tty = require('tty')
-const { spawnSync } = require('child_process')
 
 const cli = require('./lib/command')
 const ips = require('./lib/sources/ips')
@@ -30,7 +29,7 @@ try {
 
 async function main(cmd) {
   const { target = null } = cmd.args
-  const { list, full, images, json, open, version } = cmd.flags
+  const { list, full, images, json, version } = cmd.flags
 
   if (version) return say(`v${pkg.version}`)
 
@@ -70,7 +69,7 @@ async function main(cmd) {
     return fail(`No Bare crash reports found${scope}.`, 1)
   }
 
-  const opts = { full, images, json, open }
+  const opts = { full, images, json }
 
   if (list) {
     const shown = reports.slice(0, count)
@@ -89,11 +88,6 @@ async function main(cmd) {
 }
 
 function show(report, opts, painter) {
-  if (opts.open) {
-    spawnSync('/usr/bin/open', [report.path])
-    return
-  }
-
   const verdict = diagnose(report)
 
   if (opts.json) {
