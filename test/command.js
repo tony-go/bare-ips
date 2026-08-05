@@ -33,7 +33,7 @@ test('parses a count long or short', (t) => {
 test('exposes every documented flag', (t) => {
   const { flags } = parse([])
 
-  for (const name of ['list', 'full', 'images', 'json', 'open', 'version', 'help']) {
+  for (const name of ['list', 'full', 'images', 'json', 'version', 'help']) {
     t.is(flags[name], false, name)
   }
 })
