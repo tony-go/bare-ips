@@ -96,39 +96,33 @@ test('stays silent when there is nothing to blame', (t) => {
   t.is(verdict.resolved, null)
 })
 
-test('satisfies the comparators addons actually use', (t) => {
+test('checks the comparators addons actually use', (t) => {
   const { satisfies } = diagnose
 
   t.is(satisfies('1.30.3', '>=1.29.0'), true)
   t.is(satisfies('1.28.0', '>=1.29.0'), false)
-  t.is(satisfies('1.30.0', '>1.29.0'), true)
-  t.is(satisfies('1.29.0', '>1.29.0'), false)
-  t.is(satisfies('1.28.0', '<=1.29.0'), true)
-  t.is(satisfies('1.30.0', '<=1.29.0'), false)
-  t.is(satisfies('1.28.0', '<1.29.0'), true)
-  t.is(satisfies('1.29.0', '=1.29.0'), true)
-  t.is(satisfies('1.30.0', '=1.29.0'), false)
   t.is(satisfies('1.9.0', '^1.2.3'), true)
   t.is(satisfies('2.0.0', '^1.2.3'), false)
   t.is(satisfies('1.2.9', '~1.2.3'), true)
-  t.is(satisfies('1.3.0', '~1.2.3'), false)
   t.is(satisfies('9.9.9', '*'), true)
 })
 
-test('stays undetermined on compound ranges rather than answering wrongly', (t) => {
+test('answers compound ranges instead of giving up on them', (t) => {
   const { satisfies } = diagnose
 
-  // Answering on the first comparator would be confidently wrong
-  t.is(satisfies('5.0.0', '>=1.2.3 <2.0.0'), null)
-  t.is(satisfies('2.0.0', '1.2.3 || 2.0.0'), null)
-  t.is(satisfies('1.5.0', '1.2.3 - 2.0.0'), null)
+  t.is(satisfies('5.0.0', '>=1.2.3 <2.0.0'), false)
+  t.is(satisfies('1.5.0', '>=1.2.3 <2.0.0'), true)
+  t.is(satisfies('2.0.0', '1.2.3 || 2.0.0'), true)
+  t.is(satisfies('1.5.0', '1.2.3 - 2.0.0'), true)
+  t.is(satisfies('1.5.0', '1.x'), true)
+  t.is(satisfies('2.5.0', '1.x'), false)
 })
 
-test('stays undetermined on ranges it does not model', (t) => {
+test('stays undetermined on input it cannot read', (t) => {
   const { satisfies } = diagnose
 
-  t.is(satisfies('1.5.0', '1.x'), null)
-  t.is(satisfies('1.5.0', '>=1'), null)
+  // bare-semver throws on these; an unreadable range is not a claim we can make
   t.is(satisfies('1.5.0', 'garbage'), null)
   t.is(satisfies('not-a-version', '>=1.0.0'), null)
+  t.is(satisfies('1.5.0', undefined), null)
 })

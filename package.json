@@ -56,6 +56,7 @@
     "bare-os": "^3.0.1",
     "bare-path": "^3.0.0",
     "bare-process": "^4.4.1",
+    "bare-semver": "^1.1.0",
     "bare-subprocess": "^5.2.3",
     "bare-tty": "^5.0.2",
     "paparam": "^1.10.2"
